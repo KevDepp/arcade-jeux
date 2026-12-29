@@ -57,6 +57,13 @@ const BASE_URL = isSubdir ? "../" : "./";
 
 const GAMES_FR = [
   {
+    id: "ombres-des-nombres",
+    name: "Les ombres des nombres",
+    url: "games/ombres-des-nombres/index.html",
+    desc: "Observe les formes, compose les nombres et calcule de 1 à 10.",
+    online: true
+  },
+  {
     id: "toy-battle",
     name: "Toy Battle",
     url: "games/toy-battle/public/index.html",
@@ -107,6 +114,13 @@ const GAMES_FR = [
 ];
 
 const GAMES_EN = [
+  {
+    id: "ombres-des-nombres",
+    name: "Les ombres des nombres",
+    url: "games/ombres-des-nombres/index.html",
+    desc: "Explore numbers, addition and subtraction with shapes. In French.",
+    online: true
+  },
   {
     id: "toy-battle",
     name: "Toy Battle",

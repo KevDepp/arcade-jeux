@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="fr">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Les ombres des nombres</title
+  ><link rel="icon" href="data:," />
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 740px;
+      padding: 12px;
+      background:
+        radial-gradient(ellipse at top, #fff8db, transparent 65%), #f8f4eb;
+      color: #203849;
+      text-align: center;
+      font: 600 18px system-ui;
+      --u: clamp(26px, min(10vw, 6vh), 52px);
+    }
+    button,
+    select,
+    a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 50px;
+      min-width: 50px;
+      padding: 6px 12px;
+      border: 1px solid #b9c9c4;
+      border-radius: 16px;
+      background: white;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
+      text-decoration: none;
+      box-shadow: 0 3px #ced8d3;
+      touch-action: manipulation;
+    }
+    button:hover,
+    a:hover {
+      background: #e2f5ee;
+      color: #153932;
+    }
+    :focus-visible {
+      outline: 4px solid #b94821;
+      outline-offset: 2px;
+    }
+    nav,
+    section,
+    footer,
+    .stage,
+    label {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin: 12px auto;
+    }
+    nav {
+      justify-content: space-between;
+      font-size: 16px;
+    }
+    h1 {
+      font-size: clamp(32px, 7vw, 54px);
+      line-height: 1.04;
+      letter-spacing: -0.04em;
+    }
+    h2 {
+      font-size: 1.35em;
+      margin: 10px auto;
+    }
+    .menu {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+    }
+    .menu button {
+      flex-direction: column;
+      gap: 14px;
+      padding: 24px 2px;
+      background: #d5eee4;
+      font-size: clamp(16px, 4vw, 24px);
+    }
+    .menu button:nth-child(2),
+    .menu button:nth-child(3) {
+      background: #ffdfbd;
+    }
+    b {
+      font-size: 30px;
+    }
+    .stage {
+      background: #fff;
+      border-radius: 24px;
+      padding: 14px;
+      min-height: calc(5 * var(--u) + 32px);
+      gap: 14px;
+    }
+    .frame {
+      width: calc(2 * var(--u));
+      height: calc(5 * var(--u));
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: repeat(5, 1fr);
+      outline: 2px solid #334956;
+      background: #fbfaf4;
+    }
+    i {
+      display: block;
+    }
+    .grid i {
+      border: 1px solid #b2bfc2;
+    }
+    .full {
+      background: #495663;
+    }
+    .new {
+      background: #157b76;
+    }
+    .extra {
+      background: #ae442b;
+    }
+    .answers {
+      max-width: 430px;
+    }
+    .answers button,
+    output {
+      font-size: 26px;
+      min-width: 54px;
+    }
+    .primary {
+      background: #14675f;
+      color: white;
+      box-shadow: 0 3px #094942;
+    }
+    #note {
+      min-height: 28px;
+      color: #853917;
+    }
+    mark {
+      padding: 5px;
+      border-radius: 8px;
+      background: #ffdea3;
+    }
+    .duplicate {
+      text-decoration: underline double;
+    }
+    dialog {
+      border: none;
+      border-radius: 22px;
+      color: inherit;
+      max-width: 95vw;
+    }
+    dialog::backdrop {
+      background: #203849aa;
+    }
+    label {
+      justify-content: space-between;
+    }
+    small {
+      display: block;
+      margin: 10px;
+    }
+    @media (max-width: 420px) {
+      nav {
+        font-size: 14px;
+      }
+      button,
+      a {
+        padding: 5px 8px;
+      }
+      .stage {
+        gap: 9px;
+        padding: 10px;
+      }
+    }
+  </style>
+  <nav>
+    <a href="../../" target="_top">← Arcade</a><button id="home">Accueil</button
+    ><button id="settings">Réglages</button>
+  </nav>
+  <small id="prefs"></small>
+  <main></main>
+  <div role="status" id="note"></div>
+  <footer></footer>
+  <dialog>
+    <form>
+      <h2>Réglages</h2>
+      <label>Maximum<select id="limit"></select></label>
+      <label
+        >Formes<select id="level">
+          <option>Carrés</option>
+          <option>Ombres</option>
+        </select></label
+      >
+      <label
+        >Réponses<select id="inputMode">
+          <option>Choix</option>
+          <option>Clavier</option>
+        </select></label
+      >
+      <button type="button" id="reset">Réinitialiser</button>
+      <p id="warning"></p>
+      <button type="button" id="cancel">Annuler</button>
+      <button class="primary">Appliquer</button>
+    </form>
+  </dialog>
+  <script>
+    const $ = (s) => document.querySelector(s),
+      main = $("main"),
+      dialog = $("dialog");
+    const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
+    const defaults = [5, "Carrés", "Choix"],
+      key = "ombres-v1";
+    let [N, level, mode] = defaults;
+    try {
+      const [n, l, m] = JSON.parse(localStorage.getItem(key) || "[]");
+      if (
+        range(10).includes(n) &&
+        n >= 2 &&
+        ["Carrés", "Ombres"].includes(l) &&
+        ["Choix", "Clavier"].includes(m)
+      ) {
+        N = n;
+        level = l;
+        mode = m;
+      }
+    } catch {}
+    const names = [
+      "Reconnaître",
+      "Faire un nombre",
+      "Additionner",
+      "Soustraire",
+    ];
+    const options = (n) =>
+      range(n)
+        .slice(1)
+        .map((x) => "<option>" + x + "</option>")
+        .join("");
+    $("#limit").innerHTML = options(10);
+    function fill([n, l, m]) {
+      $("#limit").value = n;
+      $("#level").value = l;
+      $("#inputMode").value = m;
+    }
+    $("#settings").onclick = () => {
+      fill([N, level, mode]);
+      $("#warning").textContent =
+        game === null ? "" : "Modifier les réglages recommence la manche.";
+      dialog.showModal();
+    };
+    $("#reset").onclick = () => fill(defaults);
+    $("#cancel").onclick = () => dialog.close();
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      dialog.close();
+      const next = [
+        +$("#limit").value,
+        $("#level").value,
+        $("#inputMode").value,
+      ];
+      if (String(next) === String([N, level, mode])) return;
+      [N, level, mode] = next;
+      try {
+        localStorage.setItem(key, JSON.stringify(next));
+      } catch {}
+      game === null ? welcome() : start(game);
+    };
+    let game,
+      target,
+      score,
+      deck,
+      last,
+      a,
+      b,
+      result,
+      choices,
+      found,
+      first,
+      entry,
+      busy,
+      solved,
+      epoch = 0;
+    function button(label, action, style = "") {
+      return (
+        '<button class="' +
+        style +
+        '" data-action="' +
+        action +
+        '">' +
+        label +
+        "</button>"
+      );
+    }
+    function note(message = "") {
+      $("#note").textContent = message;
+    }
+    function page(content, actions = "") {
+      epoch++;
+      busy = false;
+      note();
+      $("#prefs").textContent =
+        "De 1 à " +
+        N +
+        " · " +
+        level +
+        " · " +
+        (game === 1 ? "Deux choix successifs" : mode);
+      $("#home").disabled = game === null;
+      main.innerHTML = content;
+      $("footer").innerHTML = actions;
+      main.querySelector("h1,h2").tabIndex = -1;
+      main.querySelector("h1,h2").focus({ preventScroll: true });
+    }
+    function welcome() {
+      game = null;
+      page(
+        '<h1>Les ombres<br>des nombres</h1><section class="menu">' +
+          names
+            .map((name, i) =>
+              button(
+                '<b aria-hidden="true">' +
+                  ["◩ ?", "◆ + ◇", "▥ + ▥", "▥ − ▧"][i] +
+                  "</b>" +
+                  name,
+                "play" + i,
+              ),
+            )
+            .join("") +
+          "</section>",
+      );
+    }
+    $("#home").onclick = welcome;
+    function shuffle(values) {
+      for (let i = values.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [values[i], values[j]] = [values[j], values[i]];
+      }
+      return values;
+    }
+    function pairs(n, type) {
+      return range(n).flatMap((x) =>
+        range(n)
+          .filter((y) => (type === 2 ? x + y <= n : y < x))
+          .map((y) => [x, y]),
+      );
+    }
+    function start(type, t = N) {
+      game = type;
+      target = t;
+      score = 0;
+      deck = [];
+      last = null;
+      found = new Set();
+      next();
+    }
+    function next() {
+      if (score === (game === 1 ? target - 1 : 10)) {
+        page(
+          "<h2>Bravo, série complète !</h2><b>" + score + " étoiles ★</b>",
+          button("Rejouer", "again", "primary") + button("Accueil", "home"),
+        );
+        return;
+      }
+      if (game !== 1) {
+        if (!deck.length) {
+          deck = shuffle(
+            game === 0 ? range(N).map((x) => [x, 0]) : pairs(N, game),
+          );
+          if (deck.length > 1 && String(deck.at(-1)) === last) deck.reverse();
+        }
+        [a, b] = deck.pop();
+        last = String([a, b]);
+        result = game === 3 ? a - b : a + b;
+        choices = shuffle([
+          result,
+          ...shuffle(range(N).filter((x) => x !== result)).slice(0, 3),
+        ]);
+      }
+      first = null;
+      entry = "";
+      solved = false;
+      render();
+    }
+    function frame(count, split = count, tone = "new") {
+      return (
+        '<div class="frame" aria-hidden="true">' +
+        range(10)
+          .map((k) => {
+            const row = 5 - Math.floor((k - 1) / 2);
+            return (
+              '<i style="grid-area:' +
+              row +
+              "/" +
+              (k % 2 ? 1 : 2) +
+              '" class="' +
+              (k <= split ? "full" : k <= count ? tone : "") +
+              '"></i>'
+            );
+          })
+          .join("") +
+        "</div>"
+      );
+    }
+    function show(html) {
+      $(".stage").innerHTML = html;
+      $(".stage").classList.toggle("grid", level === "Carrés");
+    }
+    function equation() {
+      if (game === 0) return solved ? result : "";
+      return (
+        (game === 1 ? first || "?" : a) +
+        (game === 3 ? " − " : " + ") +
+        (game === 1 && !solved ? "?" : b) +
+        " = " +
+        (game === 1 ? target : solved ? result : "?")
+      );
+    }
+    function controls() {
+      if (solved) return "";
+      const numbers =
+        game === 1
+          ? range(target - 1)
+          : mode === "Choix"
+            ? choices
+            : [...range(9), 0];
+      let html = numbers.map((x) => button(x, "num" + x)).join("");
+      if (game === 1 && first) html += button("Annuler", "undo");
+      if (game !== 1 && mode === "Clavier")
+        html =
+          '<output style="overflow-wrap:anywhere;max-width:100%">' +
+          entry +
+          "</output>" +
+          html +
+          button("Effacer", "erase") +
+          button("Valider", "check", "primary");
+      return '<section class="answers">' + html + "</section>";
+    }
+    function render() {
+      const title = [
+        "Quel nombre vois-tu ?",
+        "Trouve toutes les façons de faire " + target + ".",
+        "Combien en tout ?",
+        "Combien reste-t-il ?",
+      ][game];
+      const collection = [...found]
+        .map(
+          (x) =>
+            '<mark id="pair' + x + '">' + x + " + " + (target - x) + "</mark>",
+        )
+        .join("");
+      page(
+        "<small>★ " +
+          score +
+          " / " +
+          (game === 1 ? target - 1 : 10) +
+          "</small><h2>" +
+          title +
+          '</h2><div class="stage"></div><b>' +
+          equation() +
+          "</b>" +
+          controls() +
+          "<section>" +
+          collection +
+          "</section>",
+        (solved ? button("Suivant", "next", "primary") : "") +
+          button(solved ? "Revoir" : "Aide", "help"),
+      );
+      show(
+        game === 1
+          ? solved
+            ? frame(target)
+            : frame(target) + " ← " + frame(first || 0) + " + " + frame(0)
+          : solved || !game
+            ? frame(result)
+            : frame(a) + (game === 2 ? " + " : " − ") + frame(b),
+      );
+      if (solved) {
+        note("Bravo ! " + equation());
+        $("footer button").focus();
+      }
+    }
+    const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+    async function demonstrate(x, y) {
+      const token = epoch;
+      const subtract = game === 3;
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      for (let k = 0; k <= y; k++) {
+        if (token !== epoch) return false;
+        if (subtract) {
+          show(frame(x - k, x - y) + " − " + frame(y - k, 0));
+        } else {
+          const cap = game === 1 ? target : N;
+          const total = x + k;
+          const left = Math.min(cap, total);
+          const extra = total - left;
+          const reference = game === 1 ? frame(target) + " ← " : "";
+          show(
+            reference +
+              frame(left, x) +
+              " + " +
+              frame(y - k + extra, 0, extra ? "extra" : "new"),
+          );
+          if (extra) {
+            note("Trop grand ! Les unités en plus restent à droite.");
+            break;
+          }
+        }
+        if (subtract && k < y && !reduced) {
+          $(".frame").children[x - k - 1].animate(
+            [{ opacity: 1 }, { opacity: 0, transform: "translateY(-8px)" }],
+            { duration: k === 0 ? 450 : 220, fill: "forwards" },
+          );
+        }
+        if (k > 0 && !subtract && !reduced) {
+          const frames = document.querySelectorAll(".stage .frame");
+          const unit = frames[frames.length - 2].children[x + k - 1];
+          const source =
+            frames[frames.length - 1].children[y - k].getBoundingClientRect();
+          const dest = unit.getBoundingClientRect();
+          unit.animate(
+            [
+              {
+                transform:
+                  "translate(" +
+                  (source.x - dest.x) +
+                  "px," +
+                  (source.y - dest.y) +
+                  "px)",
+              },
+              { transform: "none" },
+            ],
+            180,
+          );
+        }
+        if (k < y) await pause(k === 0 ? 450 : reduced ? 320 : 220);
+      }
+      if (game === 1 && x + y < target)
+        note("Il manque des unités. Compare les deux formes.");
+      await pause(game === 1 && x + y !== target ? 1500 : 500);
+      return token === epoch;
+    }
+    async function answer(value) {
+      if (game === 1) {
+        if (!first) {
+          first = value;
+          render();
+          return;
+        }
+        a = first;
+        b = value;
+        result = a + b;
+        busy = true;
+        $("main b").textContent = a + " + " + b + " = ?";
+        if (!(await demonstrate(a, b))) return;
+        if (result !== target || found.has(a)) {
+          const duplicate = found.has(a) && result === target;
+          first = null;
+          render();
+          if (duplicate) $("#pair" + a).className = "duplicate";
+          note(
+            duplicate
+              ? "Déjà trouvé"
+              : result < target
+                ? "Il en manque. Essaie encore."
+                : "Trop grand. Essaie encore.",
+          );
+          return;
+        }
+        found.add(a);
+      } else {
+        if (!range(N).includes(value)) {
+          note("Entre un nombre de 1 à " + N + ".");
+          return;
+        }
+        if (value !== result) {
+          note("Essaie encore.");
+          entry = "";
+          if ($("output")) $("output").textContent = "";
+          return;
+        }
+        busy = true;
+        if (game && !(await demonstrate(a, b))) return;
+      }
+      score++;
+      solved = true;
+      render();
+    }
+    async function help() {
+      busy = true;
+      const token = epoch;
+      if (game === 1 && !solved) {
+        $(".stage").classList.add("grid");
+        note(
+          "Essaie de commencer par " +
+            range(target - 1).find((x) => !found.has(x)) +
+            ".",
+        );
+        await pause(3000);
+        if (token !== epoch) return;
+      } else if (game) {
+        if (!(await demonstrate(a, b))) return;
+      } else {
+        $(".stage").classList.add("grid");
+        note("Compte deux par deux, en partant du bas.");
+        await pause(3500);
+        if (token !== epoch) return;
+      }
+      render();
+      if (game === 1 && !solved)
+        note(
+          "Essaie de commencer par " +
+            range(target - 1).find((x) => !found.has(x)) +
+            ".",
+        );
+    }
+    function act(action) {
+      if (busy || dialog.open) return;
+      if (action === "home") return welcome();
+      if (action === "play1") {
+        game = null;
+        page(
+          '<h2>Faire un nombre</h2><label>Nombre à trouver<select id="target">' +
+            options(N) +
+            "</select></label>",
+          button("Commencer", "begin", "primary") + button("Retour", "home"),
+        );
+        $("#target").value = N;
+        return;
+      }
+      if (action.startsWith("play")) return start(+action.slice(4));
+      if (action === "begin") return start(1, +$("#target").value);
+      if (action === "again") return start(game, target);
+      if (action === "next" && solved) return next();
+      if (action === "help") return help();
+      if (solved || !$(".answers")) return;
+      note();
+      if (action === "undo") {
+        first = null;
+        render();
+        return;
+      }
+      if (action.startsWith("num")) {
+        const digit = action.slice(3);
+        if (game === 1 || mode === "Choix") return answer(+digit);
+        entry += digit;
+        main.querySelector("h2").focus({ preventScroll: true });
+      }
+      if (action === "erase") entry = entry.slice(0, -1);
+      if (action === "check")
+        return answer(/^([1-9]|10)$/.test(entry) ? +entry : NaN);
+      if ($("output")) $("output").textContent = entry;
+    }
+    document.addEventListener("click", (e) => {
+      const button = e.target.closest("[data-action]");
+      if (button) act(button.dataset.action);
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.repeat && (e.key === "Enter" || e.key === " ")) {
+        e.preventDefault();
+        return;
+      }
+      if (dialog.open || !$("output") || e.ctrlKey || e.altKey || e.metaKey)
+        return;
+      if (e.key === "Enter" && e.target.matches("button,a")) return;
+      const action = /^\d$/.test(e.key)
+        ? "num" + e.key
+        : { Backspace: "erase", Enter: "check" }[e.key];
+      if (action) {
+        e.preventDefault();
+        if (!e.repeat) act(action);
+      }
+    });
+    welcome();
+  </script>
+</html>
